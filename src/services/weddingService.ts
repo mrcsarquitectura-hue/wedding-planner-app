@@ -4,7 +4,7 @@ import type { Vendor } from '../views/VendorsView';
 import type { Guest } from '../views/GuestsView';
 import type { CategoryBudget } from '../views/BudgetView';
 import type { WeddingSettings } from '../views/SettingsView';
-import type { VendorCategory, CustomGroup } from '../types/weddingConstants';
+import type { CustomGroup } from '../types/weddingConstants';
 
 // --- CONFIGURACIÓN ---
 export async function fetchSettings(): Promise<WeddingSettings | null> {
