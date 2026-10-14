@@ -1,0 +1,192 @@
+import { supabase } from '../supabaseClient';
+import type { Task } from '../App';
+import type { Vendor } from '../views/VendorsView';
+import type { Guest } from '../views/GuestsView';
+import type { CategoryBudget } from '../views/BudgetView';
+import type { WeddingSettings } from '../views/SettingsView';
+import type { VendorCategory, CustomGroup } from '../types/weddingConstants';
+
+// --- CONFIGURACIÓN ---
+export async function fetchSettings(): Promise<WeddingSettings | null> {
+  const { data, error } = await supabase.from('wedding_settings').select('*').limit(1).single();
+  if (error || !data) return null;
+  return {
+    brideName: data.bride_name || '',
+    groomName: data.groom_name || '',
+    weddingDate: data.wedding_date || '',
+    weddingCity: data.wedding_city || '',
+    weddingMotto: data.wedding_motto || '',
+    currency: data.currency || 'S/',
+    theme: data.theme || 'deep-purple',
+    fontStyle: data.font_style || 'sans-modern',
+    heroImageUrl: '/pareja.jpg'
+  };
+}
+
+export async function saveSettings(settings: WeddingSettings) {
+  const { data: existing } = await supabase.from('wedding_settings').select('id').limit(1).single();
+  const payload = {
+    bride_name: settings.brideName,
+    groom_name: settings.groomName,
+    wedding_date: settings.weddingDate,
+    wedding_city: settings.weddingCity,
+    wedding_motto: settings.weddingMotto,
+    currency: settings.currency,
+    theme: settings.theme,
+    font_style: settings.fontStyle
+  };
+
+  if (existing?.id) {
+    await supabase.from('wedding_settings').update(payload).eq('id', existing.id);
+  } else {
+    await supabase.from('wedding_settings').insert([payload]);
+  }
+}
+
+// --- PROVEEDORES ---
+export async function fetchVendors(): Promise<Vendor[]> {
+  const { data, error } = await supabase.from('vendors').select('*');
+  if (error || !data) return [];
+  return data.map(v => ({
+    id: v.id,
+    name: v.name,
+    categoryId: v.category_id,
+    location: v.location || '',
+    status: v.status || 'Evaluando',
+    overallFit: v.overall_fit || 4,
+    rating: v.rating || 5,
+    price: Number(v.price) || 0,
+    note: v.note || '',
+    phone: v.phone || '',
+    image: v.image || ''
+  }));
+}
+
+export async function saveVendors(vendors: Vendor[]) {
+  const payload = vendors.map(v => ({
+    id: v.id,
+    name: v.name,
+    category_id: v.categoryId,
+    location: v.location,
+    status: v.status,
+    overall_fit: v.overallFit,
+    rating: v.rating,
+    price: v.price,
+    note: v.note,
+    phone: v.phone,
+    image: v.image
+  }));
+  await supabase.from('vendors').upsert(payload);
+}
+
+// --- INVITADOS ---
+export async function fetchGuests(): Promise<Guest[]> {
+  const { data, error } = await supabase.from('guests').select('*');
+  if (error || !data) return [];
+  return data.map(g => ({
+    id: g.id,
+    firstName: g.first_name,
+    lastName: g.last_name || '',
+    groupId: g.group_id,
+    ageType: g.age_type || 'Adulto',
+    weddingStatus: g.wedding_status || 'Pendiente',
+    tableAssignment: g.table_assignment || 'Sin asignar',
+    phone: g.phone || '',
+    note: g.note || '',
+    mainGuestId: g.main_guest_id || undefined,
+    mainGuestName: g.main_guest_name || undefined
+  }));
+}
+
+export async function saveGuests(guests: Guest[]) {
+  const payload = guests.map(g => ({
+    id: g.id,
+    first_name: g.firstName,
+    last_name: g.lastName,
+    group_id: g.groupId,
+    age_type: g.ageType,
+    wedding_status: g.weddingStatus,
+    table_assignment: g.tableAssignment,
+    phone: g.phone,
+    note: g.note,
+    main_guest_id: g.mainGuestId || null,
+    main_guest_name: g.mainGuestName || null
+  }));
+  await supabase.from('guests').upsert(payload);
+}
+
+// --- TAREAS (CHECKLIST) ---
+export async function fetchTasks(): Promise<Task[]> {
+  const { data, error } = await supabase.from('tasks').select('*');
+  if (error || !data) return [];
+  return data.map(t => ({
+    id: t.id,
+    title: t.title,
+    description: t.description || '',
+    note: t.note || '',
+    category: t.category || '',
+    dueDate: t.due_date || '',
+    status: t.status || 'to-do',
+    expense: t.expense || undefined
+  }));
+}
+
+export async function saveTasks(tasks: Task[]) {
+  const payload = tasks.map(t => ({
+    id: t.id,
+    title: t.title,
+    description: t.description,
+    note: t.note,
+    category: t.category,
+    due_date: t.dueDate,
+    status: t.status,
+    expense: t.expense || null
+  }));
+  await supabase.from('tasks').upsert(payload);
+}
+
+// --- PRESUPUESTO Y CATEGORÍAS ---
+export async function fetchBudgetData(): Promise<CategoryBudget[]> {
+  const { data, error } = await supabase.from('budget_categories').select('*');
+  if (error || !data) return [];
+  return data.map(b => ({
+    categoryId: b.category_id,
+    expenses: b.expenses || []
+  }));
+}
+
+export async function saveBudgetData(budgetData: CategoryBudget[]) {
+  const payload = budgetData.map(b => ({
+    category_id: b.categoryId,
+    expenses: b.expenses
+  }));
+  await supabase.from('budget_categories').upsert(payload, { onConflict: 'category_id' });
+}
+
+// --- CATEGORÍAS EXCLUIDAS ---
+export async function fetchExcludedCategoryIds(): Promise<string[]> {
+  const { data, error } = await supabase.from('wedding_preferences').select('excluded_category_ids').limit(1).single();
+  if (error || !data) return [];
+  return data.excluded_category_ids || [];
+}
+
+export async function saveExcludedCategoryIds(excludedCategoryIds: string[]) {
+  const { data: existing } = await supabase.from('wedding_preferences').select('id').limit(1).single();
+  if (existing?.id) {
+    await supabase.from('wedding_preferences').update({ excluded_category_ids: excludedCategoryIds }).eq('id', existing.id);
+  } else {
+    await supabase.from('wedding_preferences').insert([{ excluded_category_ids: excludedCategoryIds }]);
+  }
+}
+
+// --- GRUPOS PERSONALIZADOS ---
+export async function fetchCustomGroups(): Promise<CustomGroup[]> {
+  const { data, error } = await supabase.from('custom_groups').select('*');
+  if (error || !data) return [];
+  return data.map(g => ({ id: g.id, label: g.label }));
+}
+
+export async function saveCustomGroups(customGroups: CustomGroup[]) {
+  if (customGroups.length === 0) return;
+  await supabase.from('custom_groups').upsert(customGroups);
+}
