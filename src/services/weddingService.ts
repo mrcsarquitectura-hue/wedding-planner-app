@@ -52,12 +52,15 @@ export async function fetchVendors(): Promise<Vendor[]> {
     name: v.name,
     categoryId: v.category_id,
     location: v.location || '',
+    district: v.district || '', // Mapeo del nuevo campo district
     status: v.status || 'Evaluando',
     overallFit: v.overall_fit || 4,
     rating: v.rating || 5,
     price: Number(v.price) || 0,
     note: v.note || '',
     phone: v.phone || '',
+    instagram: v.instagram || '', // Mapeo del nuevo campo instagram
+    facebook: v.facebook || '',   // Mapeo del nuevo campo facebook
     image: v.image || ''
   }));
 }
@@ -68,12 +71,15 @@ export async function saveVendors(vendors: Vendor[]) {
     name: v.name,
     category_id: v.categoryId,
     location: v.location,
+    district: v.district,     // Guardado del nuevo campo district
     status: v.status,
     overall_fit: v.overallFit,
     rating: v.rating,
     price: v.price,
     note: v.note,
     phone: v.phone,
+    instagram: v.instagram,   // Guardado del nuevo campo instagram
+    facebook: v.facebook,     // Guardado del nuevo campo facebook
     image: v.image
   }));
   await supabase.from('vendors').upsert(payload);
