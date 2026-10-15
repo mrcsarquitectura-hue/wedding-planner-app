@@ -46,43 +46,54 @@ export async function saveSettings(settings: WeddingSettings) {
 // --- PROVEEDORES ---
 export async function fetchVendors(): Promise<Vendor[]> {
   const { data, error } = await supabase.from('vendors').select('*');
-  if (error || !data) return [];
+  if (error) {
+    console.error('Error al obtener proveedores de Supabase:', error);
+    return [];
+  }
+  if (!data) return [];
+  
   return data.map(v => ({
     id: v.id,
-    name: v.name,
-    categoryId: v.category_id,
+    name: v.name || '',
+    categoryId: v.category_id || 'venue',
     location: v.location || '',
-    district: v.district || '', // Mapeo del nuevo campo district
+    district: v.district || '',
     status: v.status || 'Evaluando',
-    overallFit: v.overall_fit || 4,
-    rating: v.rating || 5,
+    overallFit: v.overall_fit ?? 4,
+    rating: v.rating ?? 5,
     price: Number(v.price) || 0,
     note: v.note || '',
     phone: v.phone || '',
-    instagram: v.instagram || '', // Mapeo del nuevo campo instagram
-    facebook: v.facebook || '',   // Mapeo del nuevo campo facebook
+    instagram: v.instagram || '',
+    facebook: v.facebook || '',
     image: v.image || ''
   }));
 }
 
 export async function saveVendors(vendors: Vendor[]) {
+  if (!vendors || vendors.length === 0) return;
+
   const payload = vendors.map(v => ({
     id: v.id,
     name: v.name,
     category_id: v.categoryId,
-    location: v.location,
-    district: v.district,     // Guardado del nuevo campo district
-    status: v.status,
-    overall_fit: v.overallFit,
-    rating: v.rating,
-    price: v.price,
-    note: v.note,
-    phone: v.phone,
-    instagram: v.instagram,   // Guardado del nuevo campo instagram
-    facebook: v.facebook,     // Guardado del nuevo campo facebook
-    image: v.image
+    location: v.location || '',
+    district: v.district || '',
+    status: v.status || 'Evaluando',
+    overall_fit: v.overallFit ?? 4,
+    rating: v.rating ?? 5,
+    price: Number(v.price) || 0,
+    note: v.note || '',
+    phone: v.phone || '',
+    instagram: v.instagram || '',
+    facebook: v.facebook || '',
+    image: v.image || ''
   }));
-  await supabase.from('vendors').upsert(payload);
+
+  const { error } = await supabase.from('vendors').upsert(payload);
+  if (error) {
+    console.error('Error al guardar proveedores en Supabase:', error);
+  }
 }
 
 // --- INVITADOS ---
@@ -105,6 +116,7 @@ export async function fetchGuests(): Promise<Guest[]> {
 }
 
 export async function saveGuests(guests: Guest[]) {
+  if (!guests || guests.length === 0) return;
   const payload = guests.map(g => ({
     id: g.id,
     first_name: g.firstName,
@@ -138,6 +150,7 @@ export async function fetchTasks(): Promise<Task[]> {
 }
 
 export async function saveTasks(tasks: Task[]) {
+  if (!tasks || tasks.length === 0) return;
   const payload = tasks.map(t => ({
     id: t.id,
     title: t.title,
@@ -162,6 +175,7 @@ export async function fetchBudgetData(): Promise<CategoryBudget[]> {
 }
 
 export async function saveBudgetData(budgetData: CategoryBudget[]) {
+  if (!budgetData || budgetData.length === 0) return;
   const payload = budgetData.map(b => ({
     category_id: b.categoryId,
     expenses: b.expenses
