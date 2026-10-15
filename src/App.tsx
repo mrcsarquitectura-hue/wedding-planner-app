@@ -136,7 +136,7 @@ export default function App() {
     loadDataFromSupabase();
   }, []);
 
-  // 2. GUARDA AUTOMÁTICO DE CAMBIOS EN SUPABASE
+  // 2. GUARDA AUTOMÁTICO DE CAMBIOS EN SUPABASE (Protegido contra borrados iniciales)
   useEffect(() => { if (!isLoading) saveSettings(settings); }, [settings, isLoading]);
   useEffect(() => { if (!isLoading) saveVendors(vendors); }, [vendors, isLoading]);
   useEffect(() => { if (!isLoading) saveGuests(guests); }, [guests, isLoading]);

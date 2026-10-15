@@ -53,7 +53,7 @@ export async function fetchVendors(): Promise<Vendor[]> {
   if (!data) return [];
   
   return data.map(v => ({
-    id: v.id,
+    id: String(v.id),
     name: v.name || '',
     categoryId: v.category_id || 'venue',
     location: v.location || '',
@@ -71,10 +71,8 @@ export async function fetchVendors(): Promise<Vendor[]> {
 }
 
 export async function saveVendors(vendors: Vendor[]) {
-  if (!vendors || vendors.length === 0) return;
-
   const payload = vendors.map(v => ({
-    id: v.id,
+    id: String(v.id),
     name: v.name,
     category_id: v.categoryId,
     location: v.location || '',
@@ -90,6 +88,8 @@ export async function saveVendors(vendors: Vendor[]) {
     image: v.image || ''
   }));
 
+  if (payload.length === 0) return;
+
   const { error } = await supabase.from('vendors').upsert(payload);
   if (error) {
     console.error('Error al guardar proveedores en Supabase:', error);
@@ -101,7 +101,7 @@ export async function fetchGuests(): Promise<Guest[]> {
   const { data, error } = await supabase.from('guests').select('*');
   if (error || !data) return [];
   return data.map(g => ({
-    id: g.id,
+    id: String(g.id),
     firstName: g.first_name,
     lastName: g.last_name || '',
     groupId: g.group_id,
@@ -110,7 +110,7 @@ export async function fetchGuests(): Promise<Guest[]> {
     tableAssignment: g.table_assignment || 'Sin asignar',
     phone: g.phone || '',
     note: g.note || '',
-    mainGuestId: g.main_guest_id || undefined,
+    mainGuestId: g.main_guest_id ? String(g.main_guest_id) : undefined,
     mainGuestName: g.main_guest_name || undefined
   }));
 }
@@ -118,7 +118,7 @@ export async function fetchGuests(): Promise<Guest[]> {
 export async function saveGuests(guests: Guest[]) {
   if (!guests || guests.length === 0) return;
   const payload = guests.map(g => ({
-    id: g.id,
+    id: String(g.id),
     first_name: g.firstName,
     last_name: g.lastName,
     group_id: g.groupId,
@@ -138,7 +138,7 @@ export async function fetchTasks(): Promise<Task[]> {
   const { data, error } = await supabase.from('tasks').select('*');
   if (error || !data) return [];
   return data.map(t => ({
-    id: t.id,
+    id: String(t.id),
     title: t.title,
     description: t.description || '',
     note: t.note || '',
@@ -152,7 +152,7 @@ export async function fetchTasks(): Promise<Task[]> {
 export async function saveTasks(tasks: Task[]) {
   if (!tasks || tasks.length === 0) return;
   const payload = tasks.map(t => ({
-    id: t.id,
+    id: String(t.id),
     title: t.title,
     description: t.description,
     note: t.note,
@@ -203,7 +203,7 @@ export async function saveExcludedCategoryIds(excludedCategoryIds: string[]) {
 export async function fetchCustomGroups(): Promise<CustomGroup[]> {
   const { data, error } = await supabase.from('custom_groups').select('*');
   if (error || !data) return [];
-  return data.map(g => ({ id: g.id, label: g.label }));
+  return data.map(g => ({ id: String(g.id), label: g.label }));
 }
 
 export async function saveCustomGroups(customGroups: CustomGroup[]) {
