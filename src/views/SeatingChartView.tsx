@@ -58,9 +58,9 @@ export default function SeatingChartView({
   const [selectedGuestForTouch, setSelectedGuestForTouch] = useState<string | null>(null);
   const [isEditingName, setIsEditingName] = useState(false);
 
-  // Estados para Zoom y Panning (Lienzo infinito)
+  // Estados para Zoom y Panning (Lienzo infinito vertical)
   const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 150, y: 150 });
+  const [pan, setPan] = useState({ x: 250, y: 350 });
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
 
@@ -85,8 +85,8 @@ export default function SeatingChartView({
       width: isBar ? 220 : type === 'redonda' ? 140 : type === 'cuadrada' ? 130 : 200,
       height: isBar ? 80 : type === 'redonda' ? 140 : type === 'cuadrada' ? 130 : 90,
       isVertical: false,
-      x: 300 - pan.x,
-      y: 400 - pan.y,
+      x: 400 - pan.x,
+      y: 600 - pan.y,
       assignedGuestIds: Array(defaultCapacity).fill(null)
     };
     setTables([...tables, newTable]);
@@ -565,7 +565,7 @@ export default function SeatingChartView({
                               draggable
                               onDragStart={() => setDraggedGuestId(guest.id)}
                               onClick={() => setSelectedGuestForTouch(guest.id)}
-                              className={`p-3 border rounded-2xl cursor-grab active:cursor-grabbing transition flex items-center justify-between shadow-2xl ${
+                              className={`p-3 border rounded-2xl cursor-grab active:cursor-grabbing transition flex items-center justify-between shadow-xs ${
                                 isSelectedTouch 
                                   ? 'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-500/20' 
                                   : 'bg-(--color-surface)/40 hover:bg-(--color-surface) border-(--color-surface)'
@@ -596,7 +596,7 @@ export default function SeatingChartView({
 
           </div>
 
-          {/* LIENZO VERTICAL ALARGADO FULL-SCREEN */}
+          {/* CONTENEDOR EXTERNO RECTANGULAR VERTICAL (PLANO DE SALÓN) */}
           <div 
             ref={canvasRef}
             onMouseDown={(e) => handleStartPan(e.clientX, e.clientY, e.target)}
@@ -613,9 +613,9 @@ export default function SeatingChartView({
               }
             }}
             onTouchEnd={handleEndMove}
-            className="canvas-bg lg:col-span-3 bg-white rounded-3xl border border-(--color-surface) h-187.5 relative overflow-hidden shadow-xs flex items-center justify-center cursor-grab active:cursor-grabbing select-none touch-none"
+            className="canvas-bg lg:col-span-3 bg-white rounded-3xl border border-(--color-surface) h-275 relative overflow-hidden shadow-xs flex items-center justify-center cursor-grab active:cursor-grabbing select-none touch-none"
           >
-            <div className="absolute inset-0 w-[4000px] h-[6000px] bg-[radial-gradient(#e3ded3_1.5px,transparent_1.5px)] bg-size-[28px_28px] opacity-60 pointer-events-none"></div>
+            <div className="absolute inset-0 w-[4000px] h-[8000px] bg-[radial-gradient(#e3ded3_1.5px,transparent_1.5px)] bg-size-[28px_28px] opacity-60 pointer-events-none"></div>
 
             {tables.length === 0 && (
               <div className="absolute text-center z-10 p-8 bg-white/90 backdrop-blur-xs rounded-2xl border border-(--color-surface) pointer-events-none">
@@ -633,7 +633,7 @@ export default function SeatingChartView({
                 -
               </button>
               <button 
-                onClick={() => { setZoom(1); setPan({ x: 150, y: 150 }); }} 
+                onClick={() => { setZoom(1); setPan({ x: 250, y: 350 }); }} 
                 className="text-xs font-semibold text-(--color-primary) px-2 hover:text-(--color-on-primary) transition cursor-pointer"
                 title="Centrar vista (100%)"
               >
@@ -648,7 +648,7 @@ export default function SeatingChartView({
             </div>
 
             <div 
-              className="absolute inset-0 pointer-events-none w-[4000px] h-[6000px]"
+              className="absolute inset-0 pointer-events-none w-[4000px] h-[8000px]"
               style={{
                 transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
                 transformOrigin: '0 0'
@@ -907,7 +907,8 @@ export default function SeatingChartView({
                           key={index}
                           onDragOver={(e) => e.preventDefault()}
                           onDrop={() => handleDropOnSeat(table.id, index)}
-                          onClick={() => {
+                          onClick={(e) => {
+                            e.stopPropagation();
                             if (selectedGuestForTouch && !assignedGuest) {
                               assignGuestToSeat(table.id, index, selectedGuestForTouch);
                             }
