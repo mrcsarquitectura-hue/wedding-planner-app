@@ -4,7 +4,7 @@ import type { Vendor } from '../views/VendorsView';
 import type { Guest } from '../views/GuestsView';
 import type { CategoryBudget } from '../views/BudgetView';
 import type { WeddingSettings } from '../views/SettingsView';
-import type { CustomGroup } from '../types/weddingConstants';
+import type { CustomGroup, VendorCategory } from '../types/weddingConstants';
 
 // --- CONFIGURACIÓN ---
 export async function fetchSettings(): Promise<WeddingSettings | null> {
@@ -181,6 +181,24 @@ export async function saveBudgetData(budgetData: CategoryBudget[]) {
     expenses: b.expenses
   }));
   await supabase.from('budget_categories').upsert(payload, { onConflict: 'category_id' });
+}
+
+// --- CATEGORÍAS PERSONALIZADAS ---
+export async function fetchCustomCategories(defaultCategories: VendorCategory[]): Promise<VendorCategory[]> {
+  const { data, error } = await supabase.from('wedding_preferences').select('custom_categories').limit(1).single();
+  if (error || !data || !data.custom_categories) return defaultCategories;
+  return data.custom_categories;
+}
+
+export async function saveCustomCategories(categories: VendorCategory[]) {
+  const { data: existing } = await supabase.from('wedding_preferences').select('id').limit(1).single();
+  const payload = { custom_categories: categories };
+
+  if (existing?.id) {
+    await supabase.from('wedding_preferences').update(payload).eq('id', existing.id);
+  } else {
+    await supabase.from('wedding_preferences').insert([payload]);
+  }
 }
 
 // --- CATEGORÍAS EXCLUIDAS ---

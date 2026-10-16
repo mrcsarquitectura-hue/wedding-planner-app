@@ -14,7 +14,8 @@ import {
   fetchTasks, saveTasks,
   fetchBudgetData, saveBudgetData,
   fetchExcludedCategoryIds, saveExcludedCategoryIds,
-  fetchCustomGroups, saveCustomGroups
+  fetchCustomGroups, saveCustomGroups,
+  fetchCustomCategories, saveCustomCategories
 } from './services/weddingService';
 
 // Diccionario de temas con la propiedad 'onPrimary' para asegurar legibilidad en botones principales
@@ -108,7 +109,8 @@ export default function App() {
           dbTasks,
           dbBudget,
           dbExcluded,
-          dbGroups
+          dbGroups,
+          dbCategories
         ] = await Promise.all([
           fetchSettings(),
           fetchVendors(),
@@ -116,7 +118,8 @@ export default function App() {
           fetchTasks(),
           fetchBudgetData(),
           fetchExcludedCategoryIds(),
-          fetchCustomGroups()
+          fetchCustomGroups(),
+          fetchCustomCategories(VENDOR_CATEGORIES as unknown as VendorCategory[])
         ]);
 
         if (dbSettings) setSettings(dbSettings);
@@ -126,6 +129,7 @@ export default function App() {
         if (dbBudget.length > 0) setBudgetData(dbBudget);
         if (dbExcluded.length > 0) setExcludedCategoryIds(dbExcluded);
         if (dbGroups.length > 0) setCustomUserGroups(dbGroups);
+        if (dbCategories.length > 0) setCategories(dbCategories);
       } catch (error) {
         console.error('Error al cargar datos desde Supabase:', error);
       } finally {
@@ -144,6 +148,7 @@ export default function App() {
   useEffect(() => { if (!isLoading) saveBudgetData(budgetData); }, [budgetData, isLoading]);
   useEffect(() => { if (!isLoading) saveExcludedCategoryIds(excludedCategoryIds); }, [excludedCategoryIds, isLoading]);
   useEffect(() => { if (!isLoading) saveCustomGroups(customUserGroups); }, [customUserGroups, isLoading]);
+  useEffect(() => { if (!isLoading) saveCustomCategories(categories); }, [categories, isLoading]);
 
   const navLinks = [
     { 
