@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { type VendorCategory } from '../types/weddingConstants';
 import { 
-  MapPin, 
+   MapPin, 
   Utensils, 
   Camera, 
   Scissors, 
   Sparkles, 
-  Gem, 
+  Gem,
   Music, 
+  Lightbulb,
   FileText, 
   Flower2, 
   Cake, 
@@ -16,6 +17,14 @@ import {
   Plus, 
   Edit3, 
   Trash2, 
+  FileStack, 
+  Heart,
+  Hotel,
+  Gift,
+  GlassWater,
+  PartyPopper,
+  Wine,
+  Shirt,
   Building2,
   Calendar,
   Clock,
@@ -28,13 +37,8 @@ import {
   Briefcase,
   Home,
   CheckCircle2,
-  ListTodo,
-  Wine,
-  GlassWater,
-  PartyPopper,
-  Gift,
-  Shirt,
-  Heart
+  HeartHandshake,
+  ListTodo
 } from 'lucide-react';
 
 export interface Vendor {
@@ -157,7 +161,11 @@ export default function VendorsView({
       'flowers': Flower2,
       'cake': Cake,
       'transportation': Car,
-      'luna-miel': Heart
+      'lighting':Lightbulb,
+      'hospedaje': Hotel,
+      'luna-miel': Heart,
+      'officiant': FileStack,
+      'planning': HeartHandshake
     };
 
     if (defaultCategoryMapping[iconOrCatId]) {
