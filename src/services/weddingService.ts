@@ -246,7 +246,7 @@ export async function saveExcludedCategoryIds(excludedCategoryIds: string[]) {
   }
 }
 
-// --- GRUPOS PERSONALIZADOS ---
+// --- GRUPOS PERSONALIZADOS (CORREGIDO) ---
 export async function fetchCustomGroups(): Promise<CustomGroup[]> {
   const { data, error } = await supabase.from('custom_groups').select('*');
   if (error || !data) return [];
@@ -254,8 +254,25 @@ export async function fetchCustomGroups(): Promise<CustomGroup[]> {
 }
 
 export async function saveCustomGroups(customGroups: CustomGroup[]) {
-  if (customGroups.length === 0) return;
-  await supabase.from('custom_groups').upsert(customGroups);
+  const payload = customGroups.map(g => ({
+    id: String(g.id),
+    label: g.label
+  }));
+
+  if (payload.length > 0) {
+    const { error } = await supabase.from('custom_groups').upsert(payload);
+    if (error) {
+      console.error('Error al guardar grupos personalizados en Supabase:', error);
+    }
+  }
+
+  // Sincronización limpia para eliminar grupos borrados en Supabase
+  const currentIds = customGroups.map(g => String(g.id));
+  if (currentIds.length > 0) {
+    await supabase.from('custom_groups').delete().not('id', 'in', `(${currentIds.join(',')})`);
+  } else {
+    await supabase.from('custom_groups').delete().neq('id', '0');
+  }
 }
 
 // --- MESAS Y SALÓN ---
