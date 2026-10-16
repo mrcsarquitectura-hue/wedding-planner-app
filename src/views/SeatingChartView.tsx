@@ -55,11 +55,12 @@ export default function SeatingChartView({
 
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
   const [draggedGuestId, setDraggedGuestId] = useState<string | null>(null);
+  const [selectedGuestForTouch, setSelectedGuestForTouch] = useState<string | null>(null);
   const [isEditingName, setIsEditingName] = useState(false);
 
   // Estados para Zoom y Panning (Lienzo infinito)
   const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 100, y: 100 });
+  const [pan, setPan] = useState({ x: 150, y: 150 });
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
 
@@ -85,7 +86,7 @@ export default function SeatingChartView({
       height: isBar ? 80 : type === 'redonda' ? 140 : type === 'cuadrada' ? 130 : 90,
       isVertical: false,
       x: 300 - pan.x,
-      y: 200 - pan.y,
+      y: 400 - pan.y,
       assignedGuestIds: Array(defaultCapacity).fill(null)
     };
     setTables([...tables, newTable]);
@@ -145,18 +146,16 @@ export default function SeatingChartView({
     });
   };
 
-  const handleDropOnSeat = (tableId: string, seatIndex: number) => {
-    if (!draggedGuestId) return;
-
+  const assignGuestToSeat = (tableId: string, seatIndex: number, guestId: string) => {
     const cleanedTables = tables.map(t => ({
       ...t,
-      assignedGuestIds: t.assignedGuestIds.map(gId => gId === draggedGuestId ? null : gId)
+      assignedGuestIds: t.assignedGuestIds.map(gId => gId === guestId ? null : gId)
     }));
 
     setTables(cleanedTables.map(t => {
       if (t.id === tableId) {
         const newSeats = [...t.assignedGuestIds];
-        newSeats[seatIndex] = draggedGuestId;
+        newSeats[seatIndex] = guestId;
         return { ...t, assignedGuestIds: newSeats };
       }
       return t;
@@ -164,10 +163,16 @@ export default function SeatingChartView({
 
     const targetTable = tables.find(t => t.id === tableId);
     if (targetTable) {
-      setGuests(guests.map(g => g.id === draggedGuestId ? { ...g, tableAssignment: targetTable.name } : g));
+      setGuests(guests.map(g => g.id === guestId ? { ...g, tableAssignment: targetTable.name } : g));
     }
 
     setDraggedGuestId(null);
+    setSelectedGuestForTouch(null);
+  };
+
+  const handleDropOnSeat = (tableId: string, seatIndex: number) => {
+    if (!draggedGuestId) return;
+    assignGuestToSeat(tableId, seatIndex, draggedGuestId);
   };
 
   const handleRemoveFromSeat = (e: React.MouseEvent | React.TouchEvent, tableId: string, seatIndex: number) => {
@@ -524,9 +529,22 @@ export default function SeatingChartView({
               <h3 className="font-serif-dynamic text-xs font-bold text-(--color-primary) mb-1 uppercase tracking-wider">
                 Confirmados sin asignar ({unassignedGuests.length})
               </h3>
-              <p className="text-xs text-(--color-secondary) mb-3">Arrastra el invitado hacia una silla.</p>
+              <p className="text-xs text-(--color-secondary) mb-3">
+                {selectedGuestForTouch 
+                  ? '✨ Invitado seleccionado. ¡Toca una silla vacía en el plano para sentarlo!' 
+                  : 'Arrastra el invitado hacia una silla o tócalo para seleccionarlo y asignarlo con un toque.'}
+              </p>
 
-              <div className="space-y-4 max-h-105 overflow-y-auto pr-1">
+              {selectedGuestForTouch && (
+                <button 
+                  onClick={() => setSelectedGuestForTouch(null)}
+                  className="mb-3 w-full py-1.5 bg-amber-100 text-amber-800 text-[11px] font-semibold rounded-xl border border-amber-300"
+                >
+                  Cancelar selección de invitado ✕
+                </button>
+              )}
+
+              <div className="space-y-4 max-h-112.5 overflow-y-auto pr-1">
                 {unassignedGuests.length === 0 ? (
                   <p className="text-xs text-stone-400 italic text-center py-6">¡Todos los invitados confirmados están sentados!</p>
                 ) : (
@@ -539,28 +557,36 @@ export default function SeatingChartView({
                         <h4 className="text-[11px] font-bold text-(--color-primary) uppercase tracking-wider">
                           {group.label} ({groupUnassigned.length})
                         </h4>
-                        {groupUnassigned.map(guest => (
-                          <div 
-                            key={guest.id}
-                            draggable
-                            onDragStart={() => setDraggedGuestId(guest.id)}
-                            className="p-3 bg-(--color-surface)/40 hover:bg-(--color-surface) border border-(--color-surface) rounded-2xl cursor-grab active:cursor-grabbing transition flex items-center justify-between shadow-2xs"
-                          >
-                            <div>
-                              <h5 className="font-medium text-xs text-(--color-primary)">
-                                {guest.firstName} {guest.lastName}
-                              </h5>
-                              {guest.mainGuestName ? (
-                                <span className="text-[10px] text-(--color-secondary) block font-medium">
-                                  Acompañante de: {guest.mainGuestName}
-                                </span>
-                              ) : (
-                                <span className="text-[10px] text-(--color-secondary)">{group.label}</span>
-                              )}
+                        {groupUnassigned.map(guest => {
+                          const isSelectedTouch = selectedGuestForTouch === guest.id;
+                          return (
+                            <div 
+                              key={guest.id}
+                              draggable
+                              onDragStart={() => setDraggedGuestId(guest.id)}
+                              onClick={() => setSelectedGuestForTouch(guest.id)}
+                              className={`p-3 border rounded-2xl cursor-grab active:cursor-grabbing transition flex items-center justify-between shadow-2xl ${
+                                isSelectedTouch 
+                                  ? 'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-500/20' 
+                                  : 'bg-(--color-surface)/40 hover:bg-(--color-surface) border-(--color-surface)'
+                              }`}
+                            >
+                              <div>
+                                <h5 className="font-medium text-xs text-(--color-primary)">
+                                  {guest.firstName} {guest.lastName}
+                                </h5>
+                                {guest.mainGuestName ? (
+                                  <span className="text-[10px] text-(--color-secondary) block font-medium">
+                                    Acompañante de: {guest.mainGuestName}
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] text-(--color-secondary)">{group.label}</span>
+                                )}
+                              </div>
+                              <span className="text-xs text-stone-400">⠿</span>
                             </div>
-                            <span className="text-xs text-stone-400">⠿</span>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     );
                   })
@@ -570,7 +596,7 @@ export default function SeatingChartView({
 
           </div>
 
-          {/* LIENZO INFINITO FULL-SCREEN (Con soporte Mouse y Táctil Móvil) */}
+          {/* LIENZO VERTICAL ALARGADO FULL-SCREEN */}
           <div 
             ref={canvasRef}
             onMouseDown={(e) => handleStartPan(e.clientX, e.clientY, e.target)}
@@ -587,9 +613,9 @@ export default function SeatingChartView({
               }
             }}
             onTouchEnd={handleEndMove}
-            className="canvas-bg lg:col-span-3 bg-white rounded-3xl border border-(--color-surface) h-195 relative overflow-hidden shadow-xs flex items-center justify-center cursor-grab active:cursor-grabbing select-none touch-none"
+            className="canvas-bg lg:col-span-3 bg-white rounded-3xl border border-(--color-surface) h-187.5 relative overflow-hidden shadow-xs flex items-center justify-center cursor-grab active:cursor-grabbing select-none touch-none"
           >
-            <div className="absolute inset-0 w-[4000px] h-[4000px] bg-[radial-gradient(#e3ded3_1.5px,transparent_1.5px)] bg-size-[28px_28px] opacity-60 pointer-events-none"></div>
+            <div className="absolute inset-0 w-[4000px] h-[6000px] bg-[radial-gradient(#e3ded3_1.5px,transparent_1.5px)] bg-size-[28px_28px] opacity-60 pointer-events-none"></div>
 
             {tables.length === 0 && (
               <div className="absolute text-center z-10 p-8 bg-white/90 backdrop-blur-xs rounded-2xl border border-(--color-surface) pointer-events-none">
@@ -607,7 +633,7 @@ export default function SeatingChartView({
                 -
               </button>
               <button 
-                onClick={() => { setZoom(1); setPan({ x: 100, y: 100 }); }} 
+                onClick={() => { setZoom(1); setPan({ x: 150, y: 150 }); }} 
                 className="text-xs font-semibold text-(--color-primary) px-2 hover:text-(--color-on-primary) transition cursor-pointer"
                 title="Centrar vista (100%)"
               >
@@ -622,7 +648,7 @@ export default function SeatingChartView({
             </div>
 
             <div 
-              className="absolute inset-0 pointer-events-none w-[4000px] h-[4000px]"
+              className="absolute inset-0 pointer-events-none w-[4000px] h-[6000px]"
               style={{
                 transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
                 transformOrigin: '0 0'
@@ -881,8 +907,17 @@ export default function SeatingChartView({
                           key={index}
                           onDragOver={(e) => e.preventDefault()}
                           onDrop={() => handleDropOnSeat(table.id, index)}
+                          onClick={() => {
+                            if (selectedGuestForTouch && !assignedGuest) {
+                              assignGuestToSeat(table.id, index, selectedGuestForTouch);
+                            }
+                          }}
                           style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}
-                          className="absolute w-9 h-9 rounded-full bg-white border-2 border-(--color-primary) shadow-xs flex items-center justify-center text-[10px] font-bold group cursor-pointer"
+                          className={`absolute w-9 h-9 rounded-full bg-white border-2 shadow-xs flex items-center justify-center text-[10px] font-bold group cursor-pointer transition ${
+                            selectedGuestForTouch && !assignedGuest 
+                              ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-400/40 animate-pulse' 
+                              : 'border-(--color-primary)'
+                          }`}
                           title={assignedGuest ? `${assignedGuest.firstName} ${assignedGuest.lastName}` : `Silla ${index + 1} (Vacía)`}
                         >
                           {assignedGuest ? (

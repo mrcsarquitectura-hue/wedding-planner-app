@@ -249,7 +249,6 @@ export async function fetchTables(): Promise<Table[]> {
 }
 
 export async function saveTables(tables: Table[]) {
-  if (!tables || tables.length === 0) return;
   const payload = tables.map(t => ({
     id: String(t.id),
     name: t.name,
@@ -262,5 +261,15 @@ export async function saveTables(tables: Table[]) {
     y: t.y,
     assigned_guest_ids: t.assignedGuestIds
   }));
+
+  // Sincronización limpia: guardamos/actualizamos el estado actual
   await supabase.from('tables').upsert(payload);
+
+  // Eliminamos de Supabase las mesas que ya no existan en la lista local
+  const currentIds = tables.map(t => String(t.id));
+  if (currentIds.length > 0) {
+    await supabase.from('tables').delete().not('id', 'in', `(${currentIds.join(',')})`);
+  } else {
+    await supabase.from('tables').delete().neq('id', '0'); // Borra todas si la lista está vacía
+  }
 }
