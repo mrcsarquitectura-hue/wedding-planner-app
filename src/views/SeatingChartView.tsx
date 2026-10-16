@@ -687,7 +687,7 @@ export default function SeatingChartView({
                       <div 
                         onMouseDown={(e) => e.stopPropagation()}
                         onTouchStart={(e) => e.stopPropagation()}
-                        className="absolute -top-12 left-1/2 -translate-x-1/2 bg-(--color-primary) text-(--color-on-primary) px-3.5 py-1.5 rounded-2xl shadow-xl flex items-center gap-3 z-50 pointer-events-auto"
+                        className="absolute -top-24 left-1/2 -translate-x-1/2 bg-(--color-primary) text-(--color-on-primary) px-3.5 py-1.5 rounded-2xl shadow-xl flex items-center gap-3 z-50 pointer-events-auto"
                       >
                         <button 
                           onClick={(e) => {
@@ -729,7 +729,7 @@ export default function SeatingChartView({
                         onMouseDown={(e) => e.stopPropagation()}
                         onTouchStart={(e) => e.stopPropagation()}
                         onClick={(e) => e.stopPropagation()}
-                        className="absolute top-14 left-1/2 -translate-x-1/2 bg-white p-5 rounded-3xl shadow-2xl border border-(--color-surface) w-72 z-50 pointer-events-auto space-y-4"
+                        className="absolute -top-64 left-1/2 -translate-x-1/2 bg-white p-5 rounded-3xl shadow-2xl border border-(--color-surface) w-72 z-50 pointer-events-auto space-y-4"
                       >
                         <div>
                           <label className="text-[10px] uppercase font-bold text-(--color-secondary) block mb-1">Nombre del elemento</label>
@@ -808,7 +808,7 @@ export default function SeatingChartView({
                       <div 
                         onMouseDown={(e) => e.stopPropagation()}
                         onTouchStart={(e) => e.stopPropagation()}
-                        className="absolute -top-12 left-1/2 -translate-x-1/2 bg-(--color-primary) text-(--color-on-primary) px-3.5 py-1.5 rounded-2xl shadow-xl flex items-center gap-3 z-50 pointer-events-auto"
+                        className="absolute -top-24 left-1/2 -translate-x-1/2 bg-(--color-primary) text-(--color-on-primary) px-3.5 py-1.5 rounded-2xl shadow-xl flex items-center gap-3 z-50 pointer-events-auto"
                       >
                         <button 
                           onClick={(e) => {
@@ -850,7 +850,7 @@ export default function SeatingChartView({
                         onMouseDown={(e) => e.stopPropagation()}
                         onTouchStart={(e) => e.stopPropagation()}
                         onClick={(e) => e.stopPropagation()}
-                        className="absolute top-14 left-1/2 -translate-x-1/2 bg-white p-5 rounded-3xl shadow-2xl border border-(--color-surface) w-72 z-50 pointer-events-auto space-y-4"
+                        className="absolute -top-64 left-1/2 -translate-x-1/2 bg-white p-5 rounded-3xl shadow-2xl border border-(--color-surface) w-72 z-50 pointer-events-auto space-y-4"
                       >
                         <div>
                           <label className="text-[10px] uppercase font-bold text-(--color-secondary) block mb-1">Nombre del elemento</label>

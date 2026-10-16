@@ -290,8 +290,14 @@ export default function BudgetView({
   const catPaid = currentCategoryData.expenses.reduce((acc, e) => acc + e.payments.reduce((pAcc, p) => p.status === 'PAGADO' ? pAcc + p.amount : pAcc, 0), 0);
   const catProgressPercent = catFinal > 0 ? Math.min(100, Math.round((catPaid / catFinal) * 100)) : 0;
 
+// --- CÁLCULOS Y LISTA DE PAGOS FILTRADA POR CATEGORÍAS VÁLIDAS ---
+  const validCategoryIds = new Set(categories.map(c => c.id));
+
   const allPaymentsList: { payment: Payment; expenseName: string; categoryName: string }[] = [];
   budgetData.forEach(b => {
+    // Si la categoría del presupuesto ya fue eliminada de la lista de categorías, la ignoramos por completo
+    if (!validCategoryIds.has(b.categoryId)) return;
+
     const catInfo = categories.find(c => c.id === b.categoryId);
     b.expenses.forEach(exp => {
       exp.payments.forEach(p => {

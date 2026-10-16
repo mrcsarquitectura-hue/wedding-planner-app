@@ -89,11 +89,19 @@ export async function saveVendors(vendors: Vendor[]) {
     image: v.image || ''
   }));
 
-  if (payload.length === 0) return;
+  if (payload.length > 0) {
+    const { error } = await supabase.from('vendors').upsert(payload);
+    if (error) {
+      console.error('Error al guardar proveedores en Supabase:', error);
+    }
+  }
 
-  const { error } = await supabase.from('vendors').upsert(payload);
-  if (error) {
-    console.error('Error al guardar proveedores en Supabase:', error);
+  // Sincronización de borrados para proveedores
+  const currentIds = vendors.map(v => String(v.id));
+  if (currentIds.length > 0) {
+    await supabase.from('vendors').delete().not('id', 'in', `(${currentIds.join(',')})`);
+  } else {
+    await supabase.from('vendors').delete().neq('id', '0');
   }
 }
 
@@ -117,7 +125,6 @@ export async function fetchGuests(): Promise<Guest[]> {
 }
 
 export async function saveGuests(guests: Guest[]) {
-  if (!guests || guests.length === 0) return;
   const payload = guests.map(g => ({
     id: String(g.id),
     first_name: g.firstName,
@@ -131,10 +138,21 @@ export async function saveGuests(guests: Guest[]) {
     main_guest_id: g.mainGuestId || null,
     main_guest_name: g.mainGuestName || null
   }));
-  await supabase.from('guests').upsert(payload);
+
+  if (payload.length > 0) {
+    await supabase.from('guests').upsert(payload);
+  }
+
+  // Sincronización limpia para eliminar invitados borrados en Supabase
+  const currentIds = guests.map(g => String(g.id));
+  if (currentIds.length > 0) {
+    await supabase.from('guests').delete().not('id', 'in', `(${currentIds.join(',')})`);
+  } else {
+    await supabase.from('guests').delete().neq('id', '0');
+  }
 }
 
-// --- TAREAS (CHECKLIST) ---
+// --- TAREAS ---
 export async function fetchTasks(): Promise<Task[]> {
   const { data, error } = await supabase.from('tasks').select('*');
   if (error || !data) return [];
@@ -151,7 +169,6 @@ export async function fetchTasks(): Promise<Task[]> {
 }
 
 export async function saveTasks(tasks: Task[]) {
-  if (!tasks || tasks.length === 0) return;
   const payload = tasks.map(t => ({
     id: String(t.id),
     title: t.title,
@@ -162,7 +179,18 @@ export async function saveTasks(tasks: Task[]) {
     status: t.status,
     expense: t.expense || null
   }));
-  await supabase.from('tasks').upsert(payload);
+
+  if (payload.length > 0) {
+    await supabase.from('tasks').upsert(payload);
+  }
+
+  // Sincronización limpia para eliminar tareas borradas en Supabase
+  const currentIds = tasks.map(t => String(t.id));
+  if (currentIds.length > 0) {
+    await supabase.from('tasks').delete().not('id', 'in', `(${currentIds.join(',')})`);
+  } else {
+    await supabase.from('tasks').delete().neq('id', '0');
+  }
 }
 
 // --- PRESUPUESTO Y CATEGORÍAS ---
@@ -262,14 +290,14 @@ export async function saveTables(tables: Table[]) {
     assigned_guest_ids: t.assignedGuestIds
   }));
 
-  // Sincronización limpia: guardamos/actualizamos el estado actual
-  await supabase.from('tables').upsert(payload);
+  if (payload.length > 0) {
+    await supabase.from('tables').upsert(payload);
+  }
 
-  // Eliminamos de Supabase las mesas que ya no existan en la lista local
   const currentIds = tables.map(t => String(t.id));
   if (currentIds.length > 0) {
     await supabase.from('tables').delete().not('id', 'in', `(${currentIds.join(',')})`);
   } else {
-    await supabase.from('tables').delete().neq('id', '0'); // Borra todas si la lista está vacía
+    await supabase.from('tables').delete().neq('id', '0');
   }
 }
