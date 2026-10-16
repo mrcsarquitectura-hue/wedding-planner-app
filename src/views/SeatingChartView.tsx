@@ -63,7 +63,7 @@ export default function SeatingChartView({
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
 
-  // Estado para arrastrar mesas
+  // Estado para arrastrar mesas (Soporte Ratón y Táctil)
   const [draggingTableId, setDraggingTableId] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -84,8 +84,8 @@ export default function SeatingChartView({
       width: isBar ? 220 : type === 'redonda' ? 140 : type === 'cuadrada' ? 130 : 200,
       height: isBar ? 80 : type === 'redonda' ? 140 : type === 'cuadrada' ? 130 : 90,
       isVertical: false,
-      x: 450 - pan.x,
-      y: 350 - pan.y,
+      x: 300 - pan.x,
+      y: 200 - pan.y,
       assignedGuestIds: Array(defaultCapacity).fill(null)
     };
     setTables([...tables, newTable]);
@@ -93,18 +93,19 @@ export default function SeatingChartView({
     setIsEditingName(false);
   };
 
-  const handleMouseDownCanvas = (e: React.MouseEvent) => {
-    if (e.target === canvasRef.current || (e.target as HTMLElement).classList.contains('canvas-bg')) {
+  // Manejadores unificados Mouse / Touch para Panning y Dragging
+  const handleStartPan = (clientX: number, clientY: number, target: EventTarget) => {
+    if (target === canvasRef.current || (target as HTMLElement).classList.contains('canvas-bg')) {
       setIsPanning(true);
-      setPanStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
+      setPanStart({ x: clientX - pan.x, y: clientY - pan.y });
       setSelectedTableId(null);
       setIsEditingName(false);
     }
   };
 
-  const handleMouseMove = (e: React.MouseEvent) => {
+  const handleMove = (clientX: number, clientY: number) => {
     if (isPanning) {
-      setPan({ x: e.clientX - panStart.x, y: e.clientY - panStart.y });
+      setPan({ x: clientX - panStart.x, y: clientY - panStart.y });
       return;
     }
 
@@ -113,8 +114,8 @@ export default function SeatingChartView({
     const canvasRect = canvasRef.current?.getBoundingClientRect();
     if (!canvasRect) return;
 
-    const currentX = (e.clientX - canvasRect.left - pan.x) / zoom;
-    const currentY = (e.clientY - canvasRect.top - pan.y) / zoom;
+    const currentX = (clientX - canvasRect.left - pan.x) / zoom;
+    const currentY = (clientY - canvasRect.top - pan.y) / zoom;
 
     setTables(tables.map(t => t.id === draggingTableId ? { 
       ...t, 
@@ -123,21 +124,20 @@ export default function SeatingChartView({
     } : t));
   };
 
-  const handleMouseUp = () => {
+  const handleEndMove = () => {
     setIsPanning(false);
     setDraggingTableId(null);
   };
 
-  const handleMouseDownTable = (e: React.MouseEvent, table: Table) => {
-    e.stopPropagation();
+  const handleStartTable = (clientX: number, clientY: number, table: Table) => {
     setDraggingTableId(table.id);
     setSelectedTableId(table.id);
 
     const canvasRect = canvasRef.current?.getBoundingClientRect();
     if (!canvasRect) return;
 
-    const currentX = (e.clientX - canvasRect.left - pan.x) / zoom;
-    const currentY = (e.clientY - canvasRect.top - pan.y) / zoom;
+    const currentX = (clientX - canvasRect.left - pan.x) / zoom;
+    const currentY = (clientY - canvasRect.top - pan.y) / zoom;
 
     setDragOffset({
       x: currentX - table.x,
@@ -170,7 +170,7 @@ export default function SeatingChartView({
     setDraggedGuestId(null);
   };
 
-  const handleRemoveFromSeat = (e: React.MouseEvent, tableId: string, seatIndex: number) => {
+  const handleRemoveFromSeat = (e: React.MouseEvent | React.TouchEvent, tableId: string, seatIndex: number) => {
     e.stopPropagation();
     const guestIdToRemove = tables.find(t => t.id === tableId)?.assignedGuestIds[seatIndex];
     
@@ -531,7 +531,6 @@ export default function SeatingChartView({
                   <p className="text-xs text-stone-400 italic text-center py-6">¡Todos los invitados confirmados están sentados!</p>
                 ) : (
                   guestGroups.map(group => {
-                    // Filtro corregido por groupId exacto
                     const groupUnassigned = unassignedGuests.filter(g => g.groupId === group.id);
                     if (groupUnassigned.length === 0) return null;
 
@@ -571,13 +570,24 @@ export default function SeatingChartView({
 
           </div>
 
-          {/* LIENZO INFINITO FULL-SCREEN */}
+          {/* LIENZO INFINITO FULL-SCREEN (Con soporte Mouse y Táctil Móvil) */}
           <div 
             ref={canvasRef}
-            onMouseDown={handleMouseDownCanvas}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            className="canvas-bg lg:col-span-3 bg-white rounded-3xl border border-(--color-surface) h-195 relative overflow-hidden shadow-xs flex items-center justify-center cursor-grab active:cursor-grabbing select-none"
+            onMouseDown={(e) => handleStartPan(e.clientX, e.clientY, e.target)}
+            onMouseMove={(e) => handleMove(e.clientX, e.clientY)}
+            onMouseUp={handleEndMove}
+            onTouchStart={(e) => {
+              if (e.touches.length === 1) {
+                handleStartPan(e.touches[0].clientX, e.touches[0].clientY, e.target);
+              }
+            }}
+            onTouchMove={(e) => {
+              if (e.touches.length === 1) {
+                handleMove(e.touches[0].clientX, e.touches[0].clientY);
+              }
+            }}
+            onTouchEnd={handleEndMove}
+            className="canvas-bg lg:col-span-3 bg-white rounded-3xl border border-(--color-surface) h-195 relative overflow-hidden shadow-xs flex items-center justify-center cursor-grab active:cursor-grabbing select-none touch-none"
           >
             <div className="absolute inset-0 w-[4000px] h-[4000px] bg-[radial-gradient(#e3ded3_1.5px,transparent_1.5px)] bg-size-[28px_28px] opacity-60 pointer-events-none"></div>
 
@@ -612,11 +622,11 @@ export default function SeatingChartView({
             </div>
 
             <div 
-            className="absolute inset-0 pointer-events-none w-[4000px] h-[4000px]"
-            style={{
-              transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-              transformOrigin: '0 0'
-            }}
+              className="absolute inset-0 pointer-events-none w-[4000px] h-[4000px]"
+              style={{
+                transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                transformOrigin: '0 0'
+              }}
             >
             {tables.map(table => {
               const isSelected = table.id === selectedTableId;
@@ -629,7 +639,12 @@ export default function SeatingChartView({
                 return (
                   <div
                     key={table.id}
-                    onMouseDown={(e) => handleMouseDownTable(e, table)}
+                    onMouseDown={(e) => handleStartTable(e.clientX, e.clientY, table)}
+                    onTouchStart={(e) => {
+                      if (e.touches.length === 1) {
+                        handleStartTable(e.touches[0].clientX, e.touches[0].clientY, table);
+                      }
+                    }}
                     style={{
                       transform: `translate(${table.x}px, ${table.y}px)`,
                       width: `${w}px`,
@@ -641,10 +656,11 @@ export default function SeatingChartView({
                   >
                     <span className="font-serif-dynamic text-xs font-bold tracking-wider uppercase truncate px-2">{table.name}</span>
 
-                    {/* MENÚ FLOTANTE PARA LA BARRA / ELEMENTO */}
+                    {/* MENÚ FLOTANTE */}
                     {isSelected && (
                       <div 
                         onMouseDown={(e) => e.stopPropagation()}
+                        onTouchStart={(e) => e.stopPropagation()}
                         className="absolute -top-12 left-1/2 -translate-x-1/2 bg-(--color-primary) text-(--color-on-primary) px-3.5 py-1.5 rounded-2xl shadow-xl flex items-center gap-3 z-50 pointer-events-auto"
                       >
                         <button 
@@ -685,6 +701,7 @@ export default function SeatingChartView({
                     {isSelected && isEditingName && (
                       <div 
                         onMouseDown={(e) => e.stopPropagation()}
+                        onTouchStart={(e) => e.stopPropagation()}
                         onClick={(e) => e.stopPropagation()}
                         className="absolute top-14 left-1/2 -translate-x-1/2 bg-white p-5 rounded-3xl shadow-2xl border border-(--color-surface) w-72 z-50 pointer-events-auto space-y-4"
                       >
@@ -736,7 +753,12 @@ export default function SeatingChartView({
               return (
                 <div 
                   key={table.id}
-                  onMouseDown={(e) => handleMouseDownTable(e, table)}
+                  onMouseDown={(e) => handleStartTable(e.clientX, e.clientY, table)}
+                  onTouchStart={(e) => {
+                    if (e.touches.length === 1) {
+                      handleStartTable(e.touches[0].clientX, e.touches[0].clientY, table);
+                    }
+                  }}
                   style={{ transform: `translate(${table.x}px, ${table.y}px)` }}
                   className={`absolute pointer-events-auto cursor-move transition-shadow ${isSelected ? 'z-30' : 'z-10'}`}
                 >
@@ -759,6 +781,7 @@ export default function SeatingChartView({
                     {isSelected && (
                       <div 
                         onMouseDown={(e) => e.stopPropagation()}
+                        onTouchStart={(e) => e.stopPropagation()}
                         className="absolute -top-12 left-1/2 -translate-x-1/2 bg-(--color-primary) text-(--color-on-primary) px-3.5 py-1.5 rounded-2xl shadow-xl flex items-center gap-3 z-50 pointer-events-auto"
                       >
                         <button 
@@ -799,6 +822,7 @@ export default function SeatingChartView({
                     {isSelected && isEditingName && (
                       <div 
                         onMouseDown={(e) => e.stopPropagation()}
+                        onTouchStart={(e) => e.stopPropagation()}
                         onClick={(e) => e.stopPropagation()}
                         className="absolute top-14 left-1/2 -translate-x-1/2 bg-white p-5 rounded-3xl shadow-2xl border border-(--color-surface) w-72 z-50 pointer-events-auto space-y-4"
                       >
@@ -867,6 +891,7 @@ export default function SeatingChartView({
                               
                               <button 
                                 onMouseDown={(e) => e.stopPropagation()}
+                                onTouchStart={(e) => e.stopPropagation()}
                                 onClick={(e) => handleRemoveFromSeat(e, table.id, index)}
                                 className="absolute -top-1 -right-1 w-4 h-4 bg-rose-600 text-white rounded-full text-[9px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition shadow-xs cursor-pointer z-50"
                                 title="Retirar de la mesa"

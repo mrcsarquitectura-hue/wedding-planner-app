@@ -4,6 +4,7 @@ import type { Vendor } from '../views/VendorsView';
 import type { Guest } from '../views/GuestsView';
 import type { CategoryBudget } from '../views/BudgetView';
 import type { WeddingSettings } from '../views/SettingsView';
+import type { Table } from '../views/SeatingChartView';
 import type { CustomGroup, VendorCategory } from '../types/weddingConstants';
 
 // --- CONFIGURACIÓN ---
@@ -227,4 +228,39 @@ export async function fetchCustomGroups(): Promise<CustomGroup[]> {
 export async function saveCustomGroups(customGroups: CustomGroup[]) {
   if (customGroups.length === 0) return;
   await supabase.from('custom_groups').upsert(customGroups);
+}
+
+// --- MESAS Y SALÓN ---
+export async function fetchTables(): Promise<Table[]> {
+  const { data, error } = await supabase.from('tables').select('*');
+  if (error || !data) return [];
+  return data.map(t => ({
+    id: String(t.id),
+    name: t.name,
+    type: t.type,
+    capacity: t.capacity,
+    width: t.width || 140,
+    height: t.height || 140,
+    isVertical: t.is_vertical || false,
+    x: Number(t.x) || 0,
+    y: Number(t.y) || 0,
+    assignedGuestIds: t.assigned_guest_ids || []
+  }));
+}
+
+export async function saveTables(tables: Table[]) {
+  if (!tables || tables.length === 0) return;
+  const payload = tables.map(t => ({
+    id: String(t.id),
+    name: t.name,
+    type: t.type,
+    capacity: t.capacity,
+    width: t.width,
+    height: t.height,
+    is_vertical: t.isVertical || false,
+    x: t.x,
+    y: t.y,
+    assigned_guest_ids: t.assignedGuestIds
+  }));
+  await supabase.from('tables').upsert(payload);
 }

@@ -15,7 +15,8 @@ import {
   fetchBudgetData, saveBudgetData,
   fetchExcludedCategoryIds, saveExcludedCategoryIds,
   fetchCustomGroups, saveCustomGroups,
-  fetchCustomCategories, saveCustomCategories
+  fetchCustomCategories, saveCustomCategories,
+  fetchTables, saveTables
 } from './services/weddingService';
 
 // Diccionario de temas con la propiedad 'onPrimary' para asegurar legibilidad en botones principales
@@ -109,6 +110,7 @@ export default function App() {
           dbTasks,
           dbBudget,
           dbExcluded,
+          dbTables,
           dbGroups,
           dbCategories
         ] = await Promise.all([
@@ -118,6 +120,7 @@ export default function App() {
           fetchTasks(),
           fetchBudgetData(),
           fetchExcludedCategoryIds(),
+          fetchTables(),
           fetchCustomGroups(),
           fetchCustomCategories(VENDOR_CATEGORIES as unknown as VendorCategory[])
         ]);
@@ -128,6 +131,7 @@ export default function App() {
         if (dbTasks.length > 0) setTasks(dbTasks);
         if (dbBudget.length > 0) setBudgetData(dbBudget);
         if (dbExcluded.length > 0) setExcludedCategoryIds(dbExcluded);
+        if (dbTables.length > 0) setTables(dbTables);
         if (dbGroups.length > 0) setCustomUserGroups(dbGroups);
         if (dbCategories.length > 0) setCategories(dbCategories);
       } catch (error) {
@@ -147,6 +151,7 @@ export default function App() {
   useEffect(() => { if (!isLoading) saveTasks(tasks); }, [tasks, isLoading]);
   useEffect(() => { if (!isLoading) saveBudgetData(budgetData); }, [budgetData, isLoading]);
   useEffect(() => { if (!isLoading) saveExcludedCategoryIds(excludedCategoryIds); }, [excludedCategoryIds, isLoading]);
+  useEffect(() => { if (!isLoading) saveTables(tables); }, [tables, isLoading]);
   useEffect(() => { if (!isLoading) saveCustomGroups(customUserGroups); }, [customUserGroups, isLoading]);
   useEffect(() => { if (!isLoading) saveCustomCategories(categories); }, [categories, isLoading]);
 
@@ -164,7 +169,7 @@ export default function App() {
     { 
       id: 'proveedores', 
       label: 'Proveedores', 
-      icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011v5m-4 0h4" /> 
+      icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 v5m-4 0h4" /> 
     },
     { 
       id: 'invitados', 
